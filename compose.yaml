@@ -1,0 +1,77 @@
+name: lab14ha
+
+x-web: &web
+  image: lab14ha-web
+  build: ./app
+  user: "10001:10001"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - ./config:/config:ro
+  secrets: [app_db_password]
+
+services:
+  lb:
+    image: haproxy:3.0-alpine
+    ports:
+      - "127.0.0.1:${LAB_HTTP_PORT:-18080}:8080"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+
+  web-a:
+    <<: *web
+    environment:
+      ZONE: a
+
+  web-b:
+    <<: *web
+    environment:
+      ZONE: b
+
+  db-primary:
+    image: postgres:17.12
+    command: [postgres, -c, wal_level=replica, -c, max_wal_senders=5, -c, wal_keep_size=64MB]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [postgres_password, app_db_password, replication_password]
+    volumes:
+      - primary-data:/var/lib/postgresql/data
+      - ./db/init.sh:/docker-entrypoint-initdb.d/10-shop.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -d, app]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  db-replica:
+    image: postgres:17.12
+    entrypoint: [bash, /lab/replica.sh]
+    depends_on:
+      db-primary:
+        condition: service_healthy
+    secrets: [replication_password]
+    volumes:
+      - replica-data:/var/lib/postgresql/data
+      - ./db/replica.sh:/lab/replica.sh:ro
+
+  writer:
+    <<: *web
+    command: [python, -u, /app/writer.py]
+    depends_on:
+      db-primary:
+        condition: service_healthy
+
+volumes:
+  primary-data:
+  replica-data:
+
+secrets:
+  app_db_password:
+    file: ./secrets/app_db_password.txt
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  replication_password:
+    file: ./secrets/replication_password.txt
