@@ -30,6 +30,11 @@ services:
     environment:
       ZONE: b
 
+  web-c:
+    <<: *web
+    environment:
+      ZONE: c
+
   db-primary:
     image: postgres:17.12
     command: [postgres, -c, wal_level=replica, -c, max_wal_senders=5, -c, wal_keep_size=64MB]
@@ -60,6 +65,21 @@ services:
   writer:
     <<: *web
     command: [python, -u, /app/writer.py]
+    depends_on:
+      db-primary:
+        condition: service_healthy
+
+  backup:
+    profiles: [backup]
+    image: postgres:17.12
+    entrypoint: [bash, /lab/backup.sh]
+    environment:
+      BACKUP_INTERVAL_SECONDS: "120"
+    secrets: [app_db_password]
+    volumes:
+      - ./config:/config:ro
+      - ./db/backup.sh:/lab/backup.sh:ro
+      - ./backups:/backups
     depends_on:
       db-primary:
         condition: service_healthy

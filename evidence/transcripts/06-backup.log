@@ -1,0 +1,35 @@
+Expected: regular committed writes for 10 minutes; only five valid dumps kept.
+Expected: fewer than about 60 rows lost with 120s dumps and a two-second writer.
+Expected: data returns in under 30 seconds after restoring this small sample.
+$ docker compose up -d backup
+ Container lab14ha-db-primary-1 Running 
+ Container lab14ha-backup-1 Creating 
+ Container lab14ha-backup-1 Created 
+ Container lab14ha-db-primary-1 Waiting 
+ Container lab14ha-db-primary-1 Healthy 
+ Container lab14ha-backup-1 Starting 
+ Container lab14ha-backup-1 Started 
+Measured accumulation started at 2026-11-26T14:13:12Z
+14:14:12 minute 1; 31
+14:15:12 minute 2; 61
+14:16:12 minute 3; 91
+14:17:12 minute 4; 120
+14:18:12 minute 5; 150
+14:19:12 minute 6; 180
+14:20:12 minute 7; 209
+14:21:12 minute 8; 239
+14:22:12 minute 9; 268
+14:23:12 minute 10; 298
+$ docker compose logs --no-log-prefix --tail 7 backup
+2026-11-26T14:13:12Z completed app-20261126T141312Z.dump from db-primary/app (2319 bytes)
+2026-11-26T14:15:13Z completed app-20261126T141512Z.dump from db-primary/app (2867 bytes)
+2026-11-26T14:17:12Z completed app-20261126T141712Z.dump from db-primary/app (3422 bytes)
+2026-11-26T14:19:12Z completed app-20261126T141912Z.dump from db-primary/app (3995 bytes)
+2026-11-26T14:21:12Z completed app-20261126T142112Z.dump from db-primary/app (4575 bytes)
+2026-11-26T14:23:12Z completed app-20261126T142312Z.dump from db-primary/app (5152 bytes)
+$ ls -1 backups/
+app-20261126T141512Z.dump
+app-20261126T141712Z.dump
+app-20261126T141912Z.dump
+app-20261126T142112Z.dump
+app-20261126T142312Z.dump

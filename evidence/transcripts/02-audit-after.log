@@ -1,0 +1,13 @@
+$ rm -- compose.override.yaml .env
+$ rm -rf -- .git
+$ git init -q -b main
+$ git add -A
+$ git -c user.name=Lab -c user.email=lab@example.invalid commit -qm Add\ hardened\ local\ lab\ baseline
+$ bash audit.sh
+PASS  db-primary host port bindings [0]
+PASS  plaintext password env variable names [none]
+PASS  web-a is non-root [UID 10001]
+PASS  web-b is non-root [UID 10001]
+PASS  sensitive paths tracked in Git [0]
+PASS  commits touching sensitive paths [0]
+audit exit status: 0

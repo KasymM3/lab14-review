@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
-mkdir -p secrets backups
+mkdir -p -m 700 secrets backups
 for name in postgres_password app_db_password replication_password; do
   path="secrets/$name.txt"
   if [[ ! -s "$path" ]]; then

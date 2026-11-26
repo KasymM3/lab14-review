@@ -2,7 +2,11 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
-log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$*"; }
+log() {
+  local now=$EPOCHREALTIME fraction
+  fraction=${now#*.}
+  TZ=UTC printf '%(%Y-%m-%dT%H:%M:%S)T.%sZ %s\n' "${now%.*}" "${fraction:0:3}" "$*"
+}
 
 if [[ $(<config/db_host) != db-primary ]]; then
   log 'Refusing to run: the configured target is already away from db-primary.'
@@ -13,11 +17,22 @@ if [[ -z "$primary" ]]; then
   log 'Refusing to run without an identifiable local primary container.'
   exit 1
 fi
+primary_address=$(docker inspect "$primary" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+if [[ -z "$primary_address" ]]; then
+  log 'Start this controller while the primary is running and has a network address.'
+  exit 1
+fi
+
+microseconds() {
+  local now=$EPOCHREALTIME
+  printf '%s%s' "${now%.*}" "${now#*.}"
+}
 
 log 'watching db-primary'
 fails=0
 while true; do
-  if docker compose exec -T db-replica pg_isready -h db-primary -t 1 -q; then
+  started=$(microseconds)
+  if timeout 0.9s docker compose exec -T db-replica pg_isready -h "$primary_address" -t 1 -q; then
     fails=0
   else
     ((fails+=1))
@@ -44,5 +59,8 @@ while true; do
     log 'config/db_host now points to db-replica'
     break
   fi
-  sleep 1
+  remaining=$((1000000 - ($(microseconds) - started)))
+  if (( remaining > 0 )); then
+    sleep "$(printf '%d.%06d' "$((remaining / 1000000))" "$((remaining % 1000000))")"
+  fi
 done

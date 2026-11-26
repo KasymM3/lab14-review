@@ -1,0 +1,15 @@
+$ python3 estimate.py
+AWS estimate | us-east-1 | 730 hours | on demand, pre-tax
+Cost item                       Last month   Next month
+Web EC2                              $7.59       $22.78
+Attached EBS                         $0.80        $1.92
+Unattached EBS                      $10.00        $0.00
+Public IPv4                          $7.30       $21.90
+Unused NAT gateway                  $33.75        $0.00
+Load-test RDS                      $129.94        $0.00
+Shop RDS and storage                $15.44       $30.88
+Excess backups                       $2.85        $0.00
+CloudWatch Logs                      $5.30        $1.06
+Application Load Balancer            $0.00       $22.27
+Total                              $212.97      $100.80
+Savings: $112.17 per month

@@ -1,0 +1,52 @@
+$ docker compose --profile backup down -v
+ Container lab14ha-web-a-1 Stopping 
+ Container lab14ha-web-b-1 Stopping 
+ Container lab14ha-backup-1 Stopping 
+ Container lab14ha-writer-1 Stopping 
+ Container lab14ha-lb-1 Stopping 
+ Container lab14ha-db-replica-1 Stopping 
+ Container lab14ha-web-c-1 Stopping 
+ Container lab14ha-web-c-1 Stopped 
+ Container lab14ha-web-c-1 Removing 
+ Container lab14ha-web-c-1 Removed 
+ Container lab14ha-web-b-1 Stopped 
+ Container lab14ha-web-b-1 Removing 
+ Container lab14ha-web-b-1 Removed 
+ Container lab14ha-web-a-1 Stopped 
+ Container lab14ha-web-a-1 Removing 
+ Container lab14ha-web-a-1 Removed 
+ Container lab14ha-writer-1 Stopped 
+ Container lab14ha-writer-1 Removing 
+ Container lab14ha-writer-1 Removed 
+ Container lab14ha-db-replica-1 Stopped 
+ Container lab14ha-db-replica-1 Removing 
+ Container lab14ha-db-replica-1 Removed 
+ Container lab14ha-lb-1 Stopped 
+ Container lab14ha-lb-1 Removing 
+ Container lab14ha-lb-1 Removed 
+ Container lab14ha-backup-1 Stopped 
+ Container lab14ha-backup-1 Removing 
+ Container lab14ha-backup-1 Removed 
+ Container lab14ha-db-primary-1 Stopping 
+ Container lab14ha-db-primary-1 Stopped 
+ Container lab14ha-db-primary-1 Removing 
+ Container lab14ha-db-primary-1 Removed 
+ Network lab14ha_default Removing 
+ Volume lab14ha_primary-data Removing 
+ Volume lab14ha_replica-data Removing 
+ Volume lab14ha_primary-data Removed 
+ Volume lab14ha_replica-data Removed 
+ Network lab14ha_default Removed 
+$ docker image rm lab14ha-web
+Untagged: lab14ha-web:latest
+Deleted: sha256:2f6d5ad33b5d46795d85ce94d7dc781d1f87d37d29d3c9540a29af28e91ec050
+$ docker ps -a --filter label=com.docker.compose.project=lab14ha -q
+Lab containers: 0
+$ docker volume ls --filter label=com.docker.compose.project=lab14ha -q
+Lab volumes: 0
+Lab image: absent
+Disposable passwords and dumps: removed
+$ git ls-files -- .env secrets/ backups/
+Sensitive paths in index: 0
+$ git log --all --oneline -- .env secrets/ backups/
+Commits touching sensitive paths: 0

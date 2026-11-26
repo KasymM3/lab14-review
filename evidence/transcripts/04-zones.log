@@ -1,0 +1,83 @@
+Expected for each single-zone loss: 2 serving zones, 0 failed requests, 0 seconds unavailable.
+Expected after losing a then b: only zone c, 0 failed requests at the probe rate.
+$ docker compose up -d web-c
+ Container lab14ha-web-c-1 Creating 
+ Container lab14ha-web-c-1 Created 
+ Container lab14ha-web-c-1 Starting 
+ Container lab14ha-web-c-1 Started 
+$ docker compose up -d --force-recreate lb
+ Container lab14ha-lb-1 Recreate 
+ Container lab14ha-lb-1 Recreated 
+ Container lab14ha-lb-1 Starting 
+ Container lab14ha-lb-1 Started 
+curl: (56) Recv failure: Connection reset by peer
+curl: (56) Recv failure: Connection reset by peer
+curl: (56) Recv failure: Connection reset by peer
+curl: (56) Recv failure: Connection reset by peer
+curl: (56) Recv failure: Connection reset by peer
+curl: (56) Recv failure: Connection reset by peer
+$ WATCH_INTERVAL=0.4 bash watch.sh http://localhost:18080/
+
+Single loss of zone a
+$ docker compose kill web-a
+ Container lab14ha-web-a-1 Killing 
+ Container lab14ha-web-a-1 Killed 
+web-a stopped at 2026-11-26T14:11:13.014222408Z
+$ 12 HTTP requests through HAProxy, grouped by zone
+      6 zone=b
+      6 zone=c
+$ docker compose start web-a
+ Container lab14ha-web-a-1 Starting 
+ Container lab14ha-web-a-1 Started 
+
+Single loss of zone b
+$ docker compose kill web-b
+ Container lab14ha-web-b-1 Killing 
+ Container lab14ha-web-b-1 Killed 
+web-b stopped at 2026-11-26T14:11:19.436667596Z
+$ 12 HTTP requests through HAProxy, grouped by zone
+      7 zone=a
+      5 zone=c
+$ docker compose start web-b
+ Container lab14ha-web-b-1 Starting 
+ Container lab14ha-web-b-1 Started 
+
+Single loss of zone c
+$ docker compose kill web-c
+ Container lab14ha-web-c-1 Killing 
+ Container lab14ha-web-c-1 Killed 
+web-c stopped at 2026-11-26T14:11:26.079162967Z
+$ 12 HTTP requests through HAProxy, grouped by zone
+      6 zone=a
+      6 zone=b
+$ docker compose start web-c
+ Container lab14ha-web-c-1 Starting 
+ Container lab14ha-web-c-1 Started 
+
+Cumulative loss of zones a and b
+$ docker compose kill web-a
+ Container lab14ha-web-a-1 Killing 
+ Container lab14ha-web-a-1 Killed 
+web-a stopped at 2026-11-26T14:11:32.604721701Z
+$ docker compose kill web-b
+ Container lab14ha-web-b-1 Killing 
+ Container lab14ha-web-b-1 Killed 
+web-b stopped at 2026-11-26T14:11:35.214804462Z
+$ 12 HTTP requests through HAProxy after both stops
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+zone=c db=ok notes=96
+$ docker compose start web-a web-b
+ Container lab14ha-web-a-1 Starting 
+ Container lab14ha-web-b-1 Starting 
+ Container lab14ha-web-a-1 Started 
+ Container lab14ha-web-b-1 Started 

@@ -1,0 +1,25 @@
+Expected: no HTTP failures and possibly a short db=DOWN window.
+$ WATCH_SECONDS=16 WATCH_INTERVAL=0.15 bash watch.sh
+Rotation began at UTC 14:10:54.112Z (1795702254112 ms).
+$ ALTER ROLE for app, postgres and replicator; update the secret files in place
+ALTER ROLE
+ALTER ROLE
+ALTER ROLE
+Old app credential: REJECTED by PostgreSQL
+$ docker compose logs --tail 5 writer
+writer-1  | 2026-11-26T14:10:51.424+00:00 WRITTEN id=77
+writer-1  | 2026-11-26T14:10:53.459+00:00 WRITTEN id=78
+writer-1  | 2026-11-26T14:10:55.489+00:00 WRITE_FAILED OperationalError
+writer-1  | 2026-11-26T14:10:57.519+00:00 WRITE_FAILED OperationalError
+writer-1  | 2026-11-26T14:10:59.538+00:00 WRITE_FAILED OperationalError
+$ docker compose restart writer
+$ docker compose logs --tail 4 writer
+writer-1  | 2026-11-26T14:10:57.519+00:00 WRITE_FAILED OperationalError
+writer-1  | 2026-11-26T14:10:59.538+00:00 WRITE_FAILED OperationalError
+writer-1  | 2026-11-26T14:11:01.769+00:00 WRITTEN id=79
+writer-1  | 2026-11-26T14:11:03.814+00:00 WRITTEN id=80
+$ curl -fsS http://localhost:18080/
+zone=a db=ok notes=80
+$ docker compose exec -T db-primary psql -XAt -U postgres -c SELECT\ state\ FROM\ pg_stat_replication\;
+streaming
+HTTP probes: 77; unavailable probes: 0

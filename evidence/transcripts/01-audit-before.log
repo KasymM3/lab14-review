@@ -1,0 +1,23 @@
+Fixture uses only generated lab credentials and a loopback DB mapping.
+$ git init -q -b main
+$ git add -A
+$ git add -f secrets/
+$ git -c user.name=Lab -c user.email=lab@example.invalid commit -qm working\ config
+$ docker compose port db-primary 5432
+127.0.0.1:15432
+$ docker compose exec -T web-b id -u
+0
+$ git ls-files -- .env secrets/
+secrets/app_db_password.txt
+secrets/postgres_password.txt
+secrets/replication_password.txt
+$ git log --all --oneline -- .env secrets/
+5c29bf1 working config
+$ bash audit.sh
+FAIL  db-primary host port bindings [expected 0, got 1]
+FAIL  plaintext password env variable names [expected none, got DB_PASSWORD]
+PASS  web-a is non-root [UID 10001]
+FAIL  web-b is non-root [UID 0]
+FAIL  sensitive paths tracked in Git [expected 0, got 3]
+FAIL  commits touching sensitive paths [expected 0, got 1]
+audit exit status: 1

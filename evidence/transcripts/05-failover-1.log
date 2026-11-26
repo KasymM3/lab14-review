@@ -1,0 +1,39 @@
+Expected: RTO 3-10 seconds, 0-1 unreplicated rows at this write rate, db=DOWN during switching.
+$ sql db-primary postgres -c SELECT\ state\,\ sync_state\ FROM\ pg_stat_replication\;
+streaming|async
+$ sample
+zone=b db=ok notes=5
+$ WATCH_INTERVAL=0.4 bash watch.sh http://localhost:18081/
+$ bash failover.sh
+$ docker compose kill db-primary
+ Container lab14ha-recheck-db-primary-1 Killing 
+ Container lab14ha-recheck-db-primary-1 Killed 
+db-primary stopped at 2026-11-26T14:13:45.957154444Z
+$ docker compose pause writer
+ Container lab14ha-recheck-writer-1 Paused 
+2026-11-26T14:13:43.889Z watching db-primary
+
+2026-11-26T14:13:46.804Z primary check failed (1/3)
+
+2026-11-26T14:13:47.808Z primary check failed (2/3)
+
+2026-11-26T14:13:48.812Z primary check failed (3/3)
+2026-11-26T14:13:48.851Z old primary confirmed stopped; requesting promotion
+2026-11-26T14:13:49.109Z replica promoted
+2026-11-26T14:13:49.130Z config/db_host now points to db-replica
+$ sample
+zone=a db=ok notes=7
+$ sql db-replica postgres -c SELECT\ pg_is_in_recovery\(\)\;
+f
+$ SELECT note_id FROM notes;  # promoted database, writer paused
+Acknowledged IDs: 1,2,3,4,5,6,7
+Recovered IDs:     1,2,3,4,5,6,7
+RPO 0 acknowledged rows missing.
+$ docker compose unpause writer
+ Container lab14ha-recheck-writer-1 Unpaused 
+$ docker compose logs --tail 5 writer
+writer-1  | 2026-11-26T14:13:41.606+00:00 WRITTEN id=5
+writer-1  | 2026-11-26T14:13:43.628+00:00 WRITTEN id=6
+writer-1  | 2026-11-26T14:13:45.649+00:00 WRITTEN id=7
+writer-1  | 2026-11-26T14:13:49.621+00:00 WRITTEN id=34
+writer-1  | 2026-11-26T14:13:51.634+00:00 WRITTEN id=35

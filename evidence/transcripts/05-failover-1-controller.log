@@ -1,0 +1,10 @@
+2026-11-26T14:13:43.889Z watching db-primary
+
+2026-11-26T14:13:46.804Z primary check failed (1/3)
+
+2026-11-26T14:13:47.808Z primary check failed (2/3)
+
+2026-11-26T14:13:48.812Z primary check failed (3/3)
+2026-11-26T14:13:48.851Z old primary confirmed stopped; requesting promotion
+2026-11-26T14:13:49.109Z replica promoted
+2026-11-26T14:13:49.130Z config/db_host now points to db-replica

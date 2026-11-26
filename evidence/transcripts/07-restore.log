@@ -1,0 +1,42 @@
+$ docker compose stop -t 1 writer backup
+ Container lab14ha-backup-1 Stopping 
+ Container lab14ha-writer-1 Stopping 
+ Container lab14ha-writer-1 Stopped 
+ Container lab14ha-backup-1 Stopped 
+Restore point: app-20261126T142312Z.dump
+$ WATCH_INTERVAL=0.4 bash watch.sh http://localhost:18080/
+$ sql db-primary app -c SELECT\ count\(\*\)\ FROM\ notes\;
+313
+$ DELETE FROM notes;  # isolated exercise data
+BEGIN
+DELETE 313
+COMMIT
+2026-11-26T14:23:45.653Z
+$ sample
+zone=b db=ok notes=0
+$ docker compose exec -T db-primary createdb -U postgres -O app app_restored
+$ docker compose exec -T db-primary pg_restore -U postgres --role app --no-owner --exit-on-error -d app_restored < backups/app-20261126T142312Z.dump
+Create + restore took 419 ms.
+$ SELECT count(*) FROM notes;  # app_restored
+298
+$ printf app_restored followed by a newline > config/db_name
+$ sample
+zone=c db=ok notes=298
+Rows before DELETE: 313; restored: 298; RPO: 15 rows.
+$ Restore service to its original app database name and remove the temporary database
+$ sql db-primary postgres -c ALTER\ DATABASE\ app\ RENAME\ TO\ app_deleted\;
+ALTER DATABASE
+$ sql db-primary postgres -c ALTER\ DATABASE\ app_restored\ RENAME\ TO\ app\;
+ALTER DATABASE
+$ sql db-primary postgres -c DROP\ DATABASE\ app_deleted\;
+DROP DATABASE
+$ docker compose up -d writer backup
+ Container lab14ha-db-primary-1 Running 
+ Container lab14ha-db-primary-1 Waiting 
+ Container lab14ha-db-primary-1 Healthy 
+ Container lab14ha-writer-1 Starting 
+ Container lab14ha-backup-1 Starting 
+ Container lab14ha-writer-1 Started 
+ Container lab14ha-backup-1 Started 
+$ sample
+zone=c db=ok notes=298
